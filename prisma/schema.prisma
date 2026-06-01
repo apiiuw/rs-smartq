@@ -1,0 +1,253 @@
+datasource db {
+  provider = "sqlite"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/client"
+}
+
+model User {
+  id         String    @id @default(uuid())
+  name       String
+  email      String    @unique
+  password   String
+  role       String    // "SUPER_ADMIN", "ADMIN", "STAFF", "OPERATOR"
+  hospitalId String?   @map("hospital_id")
+  hospital   Hospital? @relation(fields: [hospitalId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Hospital {
+  id                String            @id @default(uuid())
+  name              String            @unique
+  address           String
+  phone             String?
+  email             String?
+  logo              String
+  isActive          Boolean           @default(true) @map("is_active")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  users             User[]
+  patients          Patient[]
+  serviceCategories ServiceCategory[]
+  services          Service[]
+  polis             Poli[]
+  doctors           Doctor[]
+  roomClasses       RoomClass[]
+  rooms             Room[]
+
+  @@map("hospitals")
+}
+
+// =============================================
+// hospitalId is REQUIRED (non-nullable) below
+// so every record is always bound to a hospital
+// =============================================
+
+model Patient {
+  id                  String   @id @default(uuid())
+  medicalRecordNumber String   @unique @map("medical_record_number")
+  nik                 String   @unique
+  name                String
+  phone               String
+  address             String
+  insuranceType       String   @map("insurance_type") // "Pribadi (Bayar Mandiri)", "BPJS Kesehatan", "Non BPJS Kesehatan"
+  hospitalId          String   @map("hospital_id")
+  hospital            Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  bills               Bill[]
+
+  @@map("patients")
+}
+
+model Bill {
+  id              String     @id @default(uuid())
+  patientId       String     @map("patient_id")
+  patient         Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  invoiceNumber   String     @unique @map("invoice_number")
+  totalAmount     Float      @map("total_amount")
+  remainingAmount Float      @map("remaining_amount")
+  status          String     // "PENDING", "PAID", "FAILED", "PARTIALLY_PAID"
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+  items           BillItem[]
+  payments        Payment[]
+
+  @@map("bills")
+}
+
+model BillItem {
+  id          String   @id @default(uuid())
+  billId      String   @map("bill_id")
+  bill        Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  serviceName String   @map("service_name")
+  qty         Int
+  price       Float
+  subtotal    Float
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("bill_items")
+}
+
+model Payment {
+  id               String       @id @default(uuid())
+  billId           String       @map("bill_id")
+  bill             Bill         @relation(fields: [billId], references: [id], onDelete: Cascade)
+  transactionId    String       @unique @map("transaction_id")
+  paymentMethod    String       @map("payment_method") // "QRIS", "VA", "CARD", "EWALLET"
+  finpayReference  String?      @map("finpay_reference")
+  amount           Float
+  status           String       // "PENDING", "PAID", "FAILED", "EXPIRED"
+  paidAt           DateTime?    @map("paid_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+  logs             PaymentLog[]
+
+  @@map("payments")
+}
+
+model Kiosk {
+  id         String   @id @default(uuid())
+  deviceName String   @map("device_name")
+  location   String
+  status     String   // "ONLINE", "OFFLINE"
+  lastOnline DateTime @default(now()) @map("last_online")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("kiosks")
+}
+
+model PaymentLog {
+  id              String   @id @default(uuid())
+  paymentId       String   @map("payment_id")
+  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  requestPayload  String   @map("request_payload")  // JSON String
+  responsePayload String   @map("response_payload") // JSON String
+  status          String
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@map("payment_logs")
+}
+
+model ServiceCategory {
+  id         String   @id @default(uuid())
+  name       String
+  isActive   Boolean  @default(true) @map("is_active")
+  poliId     String   @map("poli_id")
+  poli       Poli     @relation(fields: [poliId], references: [id], onDelete: Cascade)
+  services   Service[]
+  hospitalId String   @map("hospital_id")
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("service_categories")
+}
+
+model Service {
+  id         String          @id @default(uuid())
+  name       String
+  price      Float
+  isActive   Boolean         @default(true) @map("is_active")
+  categoryId String          @map("category_id")
+  category   ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  hospitalId String          @map("hospital_id")
+  hospital   Hospital        @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  createdAt  DateTime        @default(now()) @map("created_at")
+  updatedAt  DateTime        @updatedAt @map("updated_at")
+
+  @@map("services")
+}
+
+model Poli {
+  id         String            @id @default(uuid())
+  name       String
+  isActive   Boolean           @default(true) @map("is_active")
+  doctors    Doctor[]
+  queues     Queue[]
+  categories ServiceCategory[]
+  hospitalId String            @map("hospital_id")
+  hospital   Hospital          @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+
+  @@map("polis")
+}
+
+model Doctor {
+  id         String           @id @default(uuid())
+  name       String
+  poliId     String           @map("poli_id")
+  poli       Poli             @relation(fields: [poliId], references: [id], onDelete: Cascade)
+  isActive   Boolean          @default(true) @map("is_active")
+  schedules  DoctorSchedule[]
+  hospitalId String           @map("hospital_id")
+  hospital   Hospital         @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  createdAt  DateTime         @default(now()) @map("created_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+  queues     Queue[]
+
+  @@map("doctors")
+}
+
+model DoctorSchedule {
+  id        String   @id @default(uuid())
+  doctorId  String   @map("doctor_id")
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  day       String   // "Senin", "Selasa", etc.
+  timeRange String   // "08:00 - 12:00"
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("doctor_schedules")
+}
+
+model RoomClass {
+  id         String   @id @default(uuid())
+  name       String   // e.g. "VIP", "Kelas 1", "Kelas 2", "Kelas 3"
+  rooms      Room[]
+  hospitalId String   @map("hospital_id")
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("room_classes")
+}
+
+model Room {
+  id         String    @id @default(uuid())
+  name       String    // e.g. "Kamar Melati 101"
+  classId    String    @map("class_id")
+  roomClass  RoomClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  price      Float
+  isActive   Boolean   @default(true) @map("is_active")
+  hospitalId String    @map("hospital_id")
+  hospital   Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@map("rooms")
+}
+
+model Queue {
+  id                  String   @id @default(uuid())
+  number              String   // e.g. "A-001"
+  patientName         String   @map("patient_name")
+  medicalRecordNumber String?  @map("medical_record_number")
+  poliId              String   @map("poli_id")
+  poli                Poli     @relation(fields: [poliId], references: [id], onDelete: Cascade)
+  doctorId            String?  @map("doctor_id")
+  doctor              Doctor?  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  queueDate           String?  @map("queue_date")
+  status              String   // "PENDING", "CALLING", "COMPLETED"
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("queues")
+}

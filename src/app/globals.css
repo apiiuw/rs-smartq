@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  /* Premium Light Theme Color Palette */
+  --color-slate-950: #f8fafc; /* Outer screen background */
+  --color-slate-900: #ffffff; /* Card/Panel backgrounds */
+  --color-slate-850: #f1f5f9; /* Element backgrounds */
+  --color-slate-800: #e2e8f0; /* Borders */
+  --color-slate-700: #cbd5e1; /* Hover borders */
+  
+  --color-slate-100: #0f172a; /* Primary text / body */
+  --color-slate-200: #1e293b; /* Headers / titles */
+  --color-slate-300: #334155; /* Secondary text */
+  --color-slate-350: #475569; /* Muted descriptors */
+  --color-slate-400: #64748b; /* Placeholders / icons */
+  --color-slate-500: #64748b;
+  
+  /* Vibrant & Professional Emerald/Blue Accents */
+  --color-teal-500: #0d9488;
+  --color-teal-600: #0f766e;
+  --color-teal-700: #115e59;
+  
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-950: #064e3b;
+  
+  --color-blue-500: #3b82f6;
+  --color-blue-600: #2563eb;
+  --color-blue-700: #1d4ed8;
+}
+
+/* Enforced Light Theme & Text Overrides */
+.text-white:not(button):not(button *):not(a):not(a *):not(.bg-gradient-to-r):not(.bg-gradient-to-r *):not([class*="from-"]):not([class*="to-"]):not([class*="bg-teal-"]):not([class*="bg-blue-"]):not([class*="bg-emerald-"]) {
+  color: #0f172a !important;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-shake {
+  animation: shake 0.2s ease-in-out 2;
+}
+
+/* Print Overrides */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  /* Only display the receipt elements when printing */
+  .font-mono.select-text, .font-mono.select-text * {
+    visibility: visible;
+  }
+  .font-mono.select-text {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm; /* Standard thermal roll width */
+    margin: 0;
+    box-shadow: none;
+    border: none;
+  }
+}
+
+/* Scrollbars overrides */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.1);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+/* Custom Redesign Animations */
+@keyframes float1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(30px, -40px) scale(1.15); }
+}
+@keyframes float2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-40px, 50px) scale(0.9); }
+}
+@keyframes float3 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(40px, 30px) scale(1.05); }
+}
+@keyframes animateGradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-float-1 {
+  animation: float1 6s ease-in-out infinite;
+}
+.animate-float-2 {
+  animation: float2 8s ease-in-out infinite;
+}
+.animate-float-3 {
+  animation: float3 7s ease-in-out infinite;
+}
+.animate-gradient-move {
+  background-size: 200% 200%;
+  animation: animateGradient 5s ease infinite;
+}
+
+/* Infinity Running Medical Plus (+) Background */
+.bg-plus-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M30 20v20M20 30h20' stroke='%2314b8a6' stroke-width='2.5' stroke-opacity='0.22' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+@keyframes movePlusBg {
+  0% { background-position: 0px 0px; }
+  25% { background-position: 50px 15px; }
+  50% { background-position: 20px 60px; }
+  75% { background-position: -40px 30px; }
+  100% { background-position: 0px 0px; }
+}
+
+.animate-plus-running {
+  animation: movePlusBg 5s ease-in-out infinite;
+}
+
+
